@@ -1,6 +1,6 @@
 # Intraday
 
-A contact center operations dashboard built with Next.js Pages Router, TypeScript, TanStack Query, Drizzle, and PostgreSQL.
+A contact center operations dashboard built with Next.js Pages Router, TypeScript, Tailwind CSS, TanStack Query, Drizzle, and PostgreSQL.
 
 ## Local development
 
@@ -26,7 +26,7 @@ Run `npm run check` for lint and type checks, and `npm run build` for a producti
 | `src/components/ui` | UI primitives shared by multiple features. |
 | `src/lib/query` | Shared TanStack Query client setup. |
 | `src/server` | Server-side business logic and infrastructure. Put database access in `src/server/db`. |
-| `src/styles` | Global styles loaded by `_app.tsx`. |
+| `src/styles` | Tailwind CSS entry point and shared theme. |
 | `drizzle` | Versioned SQL migrations generated from the schema. |
 
 Pages compose features. API routes call server modules, where business logic can also be called from a script or worker.

@@ -1,14 +1,12 @@
 import Head from "next/head";
 
-export default function Home() {
+export default function QueueHealthPage() {
   return (
     <>
       <Head>
-        <title>Intraday</title>
+        <title>Queue Health | Intraday</title>
       </Head>
-      <main className="setup-page">
-        <h1>Intraday</h1>
-      </main>
+      <h1 className="sr-only">Queue Health</h1>
     </>
   );
 }

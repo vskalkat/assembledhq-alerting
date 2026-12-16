@@ -1,14 +1,19 @@
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+@import "tailwindcss";
+
+@theme {
+  --color-app-background: light-dark(#f5f7f3, #161d19);
+  --color-app-foreground: light-dark(#1c2921, #edf5ef);
+  --color-surface: light-dark(#ffffff, #202a24);
+  --color-divider: light-dark(#dce5dc, #3a4b3f);
+  --color-muted: light-dark(#526156, #b2c1b6);
+  --color-accent: light-dark(#1d5d45, #9de4be);
+  --color-brand: light-dark(#1b553f, #a8e3c2);
+  --color-on-brand: light-dark(#ffffff, #11291c);
 }
 
-body {
-  margin: 0;
-}
-
-.setup-page {
-  margin-inline: auto;
-  max-inline-size: 64rem;
-  padding: 2rem 1.5rem;
+@layer base {
+  :root {
+    color-scheme: light dark;
+    @apply bg-app-background text-app-foreground;
+  }
 }
