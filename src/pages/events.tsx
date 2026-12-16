@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { EventLog } from "@/features/events/event-log";
 
 export default function EventsPage() {
   return (
@@ -6,7 +7,7 @@ export default function EventsPage() {
       <Head>
         <title>Events | Intraday</title>
       </Head>
-      <h1 className="sr-only">Events</h1>
+      <EventLog />
     </>
   );
 }

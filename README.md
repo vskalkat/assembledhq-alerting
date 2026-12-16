@@ -13,9 +13,13 @@ npm run db:up
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The database is available on port 54329. If you already have Postgres, set `DATABASE_URL` to a development database and skip `db:up`. The current scaffold renders before a database connection is needed. To stop the Compose database and retain its data, run `npm run db:stop`.
+Open [localhost:3000](http://localhost:3000). The database is available on port 54329. If you already have Postgres, set `DATABASE_URL` to a development database and skip `db:up`. To stop the Compose database and retain its data, run `npm run db:stop`.
 
 Run `npm run check` for lint and type checks, and `npm run build` for a production build.
+
+## Tests
+
+Run `npm test` to run Vitest. The pagination integration test applies the checked-in migrations to an isolated, in-memory PostgreSQL instance.
 
 ## Import sample events
 
@@ -28,14 +32,18 @@ npm run db:backfill:events -- /path/to/events.jsonl
 
 The import stores each feed timestamp in `events.occurred_at` and keeps the original event in `events.payload`. The first row for each event ID is kept. Reruns preserve existing events and queue names. A malformed row reports its file and line number. Batches already committed remain available, so you can fix the file and rerun the import.
 
+Open **Events** to browse the imported records from newest to oldest. **Load older events** appends the next batch.
+
 ## Project structure
 
 | Path | Responsibility |
 | --- | --- |
 | `src/pages` | Pages Router entries and global providers. HTTP endpoints live in `src/pages/api`. |
-| `src/features` | Product features. Keep their UI, query hooks, and API contracts together by feature. |
+| `src/api` | Shared Axios client, API contracts, and TanStack Query hooks organized by resource. |
+| `src/features` | Product UI and feature-specific interaction logic. |
 | `src/components/ui` | UI primitives shared by multiple features. |
 | `src/lib/query` | Shared TanStack Query client setup. |
+| `src/lib/types` | Shared domain types and their runtime constants. |
 | `src/server` | Server-side business logic and infrastructure. Put database access in `src/server/db`. |
 | `src/styles` | Tailwind CSS entry point and shared theme. |
 | `drizzle` | Versioned SQL migrations generated from the schema. |

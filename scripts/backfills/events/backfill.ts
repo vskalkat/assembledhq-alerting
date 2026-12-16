@@ -21,10 +21,10 @@ const feedEventSchema = z.looseObject({
   agent_id: identifier.nullish(),
 });
 
-type Database = ReturnType<typeof getDb>;
-type FeedEvent = z.infer<typeof feedEventSchema>;
+type DatabaseType = ReturnType<typeof getDb>;
+type FeedEventType = z.infer<typeof feedEventSchema>;
 
-function parseEvent(line: string, location: string): FeedEvent {
+function parseEvent(line: string, location: string): FeedEventType {
   let data: unknown;
   try {
     data = JSON.parse(line);
@@ -43,8 +43,8 @@ function parseEvent(line: string, location: string): FeedEvent {
   return result.data;
 }
 
-async function insertBatch(db: Database, batch: FeedEvent[]) {
-  const eventsById = new Map<string, FeedEvent>();
+async function insertBatch(db: DatabaseType, batch: FeedEventType[]) {
+  const eventsById = new Map<string, FeedEventType>();
   for (const event of batch) {
     if (!eventsById.has(event.event_id)) eventsById.set(event.event_id, event);
   }
@@ -107,12 +107,12 @@ async function insertBatch(db: Database, batch: FeedEvent[]) {
   });
 }
 
-export async function backfillEvents(db: Database, filePath: string) {
+export async function backfillEvents(db: DatabaseType, filePath: string) {
   const file = await open(filePath);
   let lineNumber = 0;
   let eventsRead = 0;
   const totals = { queuesCreated: 0, eventsInserted: 0 };
-  const batch: FeedEvent[] = [];
+  const batch: FeedEventType[] = [];
 
   async function flushBatch() {
     const inserted = await insertBatch(db, batch);

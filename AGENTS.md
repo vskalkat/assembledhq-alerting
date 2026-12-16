@@ -29,7 +29,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Files and module boundaries
 
 - Use kebab-case for source files and folders unless the framework defines the name. Let the parent folder supply context instead of repeating it in file names.
-- Keep Pages Router entries and API handlers thin. Place feature UI, hooks, and API contracts together under `src/features`. Put reusable UI primitives in `src/components/ui` and server logic and database access in `src/server`.
+- Keep Pages Router entries and API handlers thin. Place product UI and its local interaction logic under `src/features`. Group client API queries, mutations, and contracts by resource under `src/api` and use its shared Axios client. Put reusable UI primitives in `src/components/ui` and server logic and database access in `src/server`.
+- Keep shared domain types and their runtime constants in `src/lib/types`. Keep API request and response types beside their schemas in `src/api`.
 - Prefer direct imports and named exports. Use the `@/` alias for imports across modules and default exports where the framework expects them. Keep helpers and types private until callers need them.
 - Treat generated files as outputs of their tools. Update the source and regenerate them.
 
@@ -38,7 +39,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Use function components and hooks. Destructure props with defaults where useful. Keep one main component per file, inline small JSX fragments, and extract substantial sections into named components.
 - Keep rendering pure. Handle user actions in event handlers and use effects to synchronize with external systems. Reserve refs for values that do not drive rendering, such as DOM nodes and timers.
 - Keep one source of truth. Derive values during rendering when possible, use local state for local interactions, and share state at the nearest common owner.
-- Use TanStack Query for server state. Keep query keys and mutations with the feature that owns them. Include request parameters in query keys and update or invalidate the affected cache entries after mutations.
+- Use TanStack Query for server state. Keep query keys and mutations with the API resource that owns them. Include request parameters in query keys and update or invalidate the affected cache entries after mutations.
 - Handle loading, error, empty, and success states for asynchronous UI. Show submission progress and actionable validation errors where the user can address them. Use stable identifiers as list keys and check combinations of optional data.
 - Hoist static values and pure helpers out of components. Add memoization when it solves a concrete performance or reference-stability problem.
 - Use Tailwind utilities, shared theme tokens, and component variants for styling. Let parent layouts own outer spacing and use CSS for responsive layout. Preserve semantic controls and visible keyboard focus.
@@ -46,7 +47,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## TypeScript and runtime boundaries
 
 - Prefer `type` aliases and literal unions for new code. Use meaningful generic parameter names, `ReactNode` for renderable props, and `satisfies` when checking a value without widening its type.
-- Keep component prop types near the component. Use `Props` for a private prop type and a descriptive name such as `FilterBarProps` when callers need the type.
+- End type aliases with `Type` and interfaces with `Interface`. Keep component prop types near the component. Use `PropsType` for a private prop type and a descriptive name such as `FilterBarPropsType` when callers need the type.
 - Treat untrusted input as `unknown` and validate it at the boundary. Reuse runtime schemas and infer TypeScript types from them where useful. Keep expected validation failures actionable.
 - Handle missing values explicitly. Use `??` when a default should apply only to `null` or `undefined`. Prefer narrowing over `any`, assertions, and type-check suppressions.
 - Catch errors at the layer that can handle them. Catch narrowly and let unexpected failures surface with enough context to diagnose them.
