@@ -22,6 +22,7 @@ export type ChartPointType = {
   maxAgentsAvailable?: number | null;
   volumeLast15m?: number | null;
   forecast?: number | null;
+  forecastWindowStart?: number;
 };
 
 export type ChartSeriesType = {
@@ -55,7 +56,11 @@ export function QueueTrendChart({ title, points, series, domain, formatValue, sh
 
   function formatTooltipTime(value: ReactNode) {
     if (typeof value !== "number") return value;
-    const end = points.find(({ time }) => time === value)?.bucketEnd;
+    const point = points.find(({ time }) => time === value);
+    if (point?.forecastWindowStart !== undefined) {
+      return `${formatSnapshotTime(point.forecastWindowStart, "second")} – ${formatSnapshotTime(value, "second")}`;
+    }
+    const end = point?.bucketEnd;
     return end === undefined
       ? formatSnapshotTime(value, "second")
       : `${formatSnapshotTime(value)} – ${formatSnapshotTime(end)}`;
@@ -116,7 +121,12 @@ export function QueueTrendChart({ title, points, series, domain, formatValue, sh
                 formatter={(value, _name, item) => {
                   if (typeof value !== "number") return value;
                   const point: unknown = item.payload;
-                  if (item.dataKey === "agentsAvailable" && point && typeof point === "object" &&
+                  if (!point || typeof point !== "object") return formatValue(value);
+                  if (item.dataKey === "forecast" && !("forecastWindowStart" in point)) {
+                    // The dashed line starts at the measured volume.
+                    return "volumeLast15m" in point ? null : [formatValue(value), "Volume · previous 15 min"];
+                  }
+                  if (item.dataKey === "agentsAvailable" &&
                     "minAgentsAvailable" in point && typeof point.minAgentsAvailable === "number" &&
                     "maxAgentsAvailable" in point && typeof point.maxAgentsAvailable === "number") {
                     return `${formatValue(value)} (min ${formatValue(point.minAgentsAvailable)} · max ${formatValue(point.maxAgentsAvailable)})`;

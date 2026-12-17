@@ -79,7 +79,7 @@ export function QueueHealthCharts({ history }: { history: QueueHistoryType }) {
     const lastPoint = chart.staffingPoints.at(-1);
     if (lastPoint?.time === forecast.start) lastPoint.forecast = latest.volumeLast15m;
     else chart.staffingPoints.push({ time: forecast.start, forecast: latest.volumeLast15m });
-    chart.staffingPoints.push({ time: forecast.end, forecast: forecast.volume });
+    chart.staffingPoints.push({ time: forecast.end, forecast: forecast.volume, forecastWindowStart: forecast.start });
   }
   const rangeEnd = Date.parse(history.end);
   const domain: [number, number] = [Date.parse(history.start), Math.max(rangeEnd, forecast?.end ?? rangeEnd)];
