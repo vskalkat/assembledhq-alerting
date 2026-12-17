@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import type { EventLogFiltersType } from "@/api/events/event-log-contract";
 import { eventLogQueryKey, useEventLog } from "@/api/events/queries/use-event-log";
+import { ruleDraftHref } from "@/features/rules/rule-draft-link";
 import { EventLogFilters } from "./event-log-filters";
 import { EventLogRow } from "./event-log-row";
 
@@ -26,7 +28,15 @@ export function EventLog() {
 
   return (
     <section aria-labelledby="events-title" className="mx-auto max-w-[90rem] space-y-4 px-[clamp(1rem,3vw,2rem)] py-6 sm:py-8">
-      <h1 id="events-title" className="mb-5 text-3xl font-semibold tracking-tight">Events</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="events-title" className="text-3xl font-semibold tracking-tight">Events</h1>
+        <Link
+          href={ruleDraftHref(filters)}
+          className="inline-flex min-h-10 items-center rounded-md bg-brand px-3 text-sm font-semibold text-on-brand hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Set alerts for this query
+        </Link>
+      </header>
       <EventLogFilters onApply={applyFilters} />
       <div className="overflow-hidden rounded-xl border border-divider bg-surface">
         {query.isPending && (

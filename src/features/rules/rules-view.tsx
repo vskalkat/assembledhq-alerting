@@ -1,8 +1,10 @@
+import { useRouter } from "next/router";
 import { useState } from "react";
 import { useQueues } from "@/api/queues/queries/use-queues";
 import { useRules } from "@/api/rules/queries/use-rules";
 import type { RuleType } from "@/api/rules/rule-contract";
 import { getEventTypeLabel } from "@/features/events/registry";
+import { readRuleDraft } from "./rule-draft-link";
 import { RuleForm } from "./rule-form";
 
 const buttonClass = `
@@ -11,10 +13,15 @@ const buttonClass = `
 `;
 
 export function RulesView() {
+  const router = useRouter();
   const rules = useRules();
   const queues = useQueues();
   const [editor, setEditor] = useState<{ rule?: RuleType } | null>(null);
   const [status, setStatus] = useState("");
+  const draftParam = router.query.draft;
+  const draft = readRuleDraft(draftParam);
+  const isEditorOpen = Boolean(editor || draft);
+  const rule = editor?.rule;
   const queueNames = new Map(queues.data?.map(({ id, name }) => [id, name]));
 
   function openEditor(rule?: RuleType) {
@@ -22,11 +29,16 @@ export function RulesView() {
     setEditor({ rule });
   }
 
+  function closeEditor() {
+    setEditor(null);
+    if (draftParam !== undefined) void router.replace("/rules", undefined, { shallow: true });
+  }
+
   return (
     <section aria-labelledby="rules-title" className="mx-auto max-w-[90rem] space-y-4 px-[clamp(1rem,3vw,2rem)] py-6 sm:py-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 id="rules-title" className="text-3xl font-semibold tracking-tight">Rules</h1>
-        {!editor && (
+        {!isEditorOpen && (
           <button
             type="button"
             className="min-h-10 rounded-md bg-brand px-3 text-sm font-semibold text-on-brand hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -37,13 +49,18 @@ export function RulesView() {
         )}
       </header>
       {status && <p role="status" className="text-sm text-accent">{status}</p>}
-      {editor ? (
+      {draftParam !== undefined && !isEditorOpen && (
+        <p role="alert" className="text-sm text-muted">Could not load the rule draft. Return to Events and try again.</p>
+      )}
+      {isEditorOpen ? (
         <RuleForm
-          rule={editor.rule}
-          onCancel={() => setEditor(null)}
+          key={rule?.id ?? (typeof draftParam === "string" ? draftParam : "new")}
+          rule={rule}
+          draft={draft}
+          onCancel={closeEditor}
           onSaved={() => {
-            setStatus(editor.rule ? "Rule updated." : "Rule created.");
-            setEditor(null);
+            setStatus(rule ? "Rule updated." : "Rule created.");
+            closeEditor();
           }}
         />
       ) : (

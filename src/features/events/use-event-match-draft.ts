@@ -1,13 +1,7 @@
 import { useRef, useState } from "react";
 import { EVENT_OPERATORS, getEventFields } from "@/lib/types/event-conditions";
-import type { EventConditionType } from "@/lib/types/event-match";
+import type { EventConditionType, EventMatchType } from "@/lib/types/event-match";
 import type { EventConditionDraftType } from "./event-condition-builder";
-
-type InitialMatchType = {
-  eventType: string;
-  queueIds: string[];
-  conditions: EventConditionType[];
-};
 
 function toCondition(eventType: string, { field, operator, compareTo, input }: EventConditionDraftType): EventConditionType {
   if (compareTo === "field") return { field, operator, operand: { kind: "field", field: input } };
@@ -19,11 +13,11 @@ function toCondition(eventType: string, { field, operator, compareTo, input }: E
   return { field, operator, operand: { kind: "value", value } };
 }
 
-export function useEventMatchDraft(initial?: InitialMatchType) {
+export function useEventMatchDraft(initial?: EventMatchType) {
   const [eventType, setEventType] = useState(initial?.eventType ?? "");
   const [queueIds, setQueueIds] = useState(initial?.queueIds ?? []);
   const [drafts, setDrafts] = useState<EventConditionDraftType[]>(() =>
-    initial?.conditions.map(({ field, operator, operand }, id) => ({
+    initial?.conditions?.map(({ field, operator, operand }, id) => ({
       id,
       field,
       operator,
@@ -31,7 +25,7 @@ export function useEventMatchDraft(initial?: InitialMatchType) {
       input: operand.kind === "field" ? operand.field : String(operand.value),
     })) ?? [],
   );
-  const nextId = useRef(initial?.conditions.length ?? 0);
+  const nextId = useRef(initial?.conditions?.length ?? 0);
 
   function changeEventType(value: string) {
     setEventType(value);

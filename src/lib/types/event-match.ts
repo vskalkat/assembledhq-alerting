@@ -59,3 +59,4 @@ export const eventMatchSchema = z.object({
 });
 
 export type EventConditionType = z.infer<typeof eventConditionSchema>;
+export type EventMatchType = z.infer<typeof eventMatchSchema>;

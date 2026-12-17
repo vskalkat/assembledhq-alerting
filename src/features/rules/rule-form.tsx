@@ -6,15 +6,17 @@ import { EventConditionBuilder } from "@/features/events/event-condition-builder
 import { EventQueueSelect } from "@/features/events/event-queue-select";
 import { EventTypeSelect } from "@/features/events/event-type-select";
 import { useEventMatchDraft } from "@/features/events/use-event-match-draft";
+import type { EventMatchType } from "@/lib/types/event-match";
 
 type PropsType = {
   rule?: RuleType;
+  draft?: EventMatchType;
   onCancel: () => void;
   onSaved: (rule: RuleType) => void;
 };
 
-export function RuleForm({ rule, onCancel, onSaved }: PropsType) {
-  const match = useEventMatchDraft(rule);
+export function RuleForm({ rule, draft, onCancel, onSaved }: PropsType) {
+  const match = useEventMatchDraft(rule ?? draft);
   const [name, setName] = useState(rule?.name ?? "");
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const [validationError, setValidationError] = useState("");
