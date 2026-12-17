@@ -2,6 +2,12 @@
 
 A contact center operations dashboard built with Next.js Pages Router, TypeScript, Tailwind CSS, TanStack Query, Drizzle, and PostgreSQL.
 
+## Architecture
+
+The ingestion CLI saves new events and evaluates matching rules in one PostgreSQL transaction. A new incident creates an Inbox alert, and the demo delivery service logs it after commit. The Next.js API routes serve Queue Health, Events, Rules, and Inbox from the same database.
+
+See the [proposed production architecture](docs/architecture.md) for how ingestion, queue summaries, and alert delivery could scale.
+
 ## Local development
 
 Use Node.js 24 and Docker with the Compose plugin. From the repository root, run:
