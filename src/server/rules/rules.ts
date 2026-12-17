@@ -1,7 +1,7 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { RuleInputType, RuleType } from "@/api/rules/rule-contract";
-import { queues, ruleQueues, rules } from "@/server/db/schema";
+import { incidents, queues, ruleQueues, rules } from "@/server/db/schema";
 
 type RuleStoreType = Pick<PgDatabase<PgQueryResultHKT>, "select" | "transaction">;
 
@@ -14,6 +14,12 @@ const ruleFields = {
 };
 
 export class UnknownRuleQueuesError extends Error {}
+
+async function getRuleQueueIds(db: Pick<RuleStoreType, "select">, ruleId: string) {
+  const links = await db.select({ queueId: ruleQueues.queueId }).from(ruleQueues)
+    .where(eq(ruleQueues.ruleId, ruleId)).orderBy(asc(ruleQueues.queueId));
+  return links.map(({ queueId }) => queueId);
+}
 
 export async function listRules(db: RuleStoreType): Promise<RuleType[]> {
   return db
@@ -37,6 +43,23 @@ export async function saveRule(
   id?: string,
 ): Promise<RuleType | null> {
   return db.transaction(async (tx) => {
+    if (id) {
+      const [previous] = await tx.select({
+        matchChanged: sql<boolean>`
+          ${rules.eventType} <> ${fields.eventType}
+          or ${rules.conditions} <> ${JSON.stringify(fields.conditions)}::jsonb
+          or (${rules.enabled} and not ${fields.enabled}::boolean)
+        `,
+      }).from(rules).where(eq(rules.id, id)).for("update");
+      if (!previous) return null;
+
+      const scopeChanged = (await getRuleQueueIds(tx, id)).join() !== queueIds.join();
+      if (previous.matchChanged || scopeChanged) {
+        await tx.update(incidents).set({ closedAt: sql`now()` })
+          .where(and(eq(incidents.ruleId, id), isNull(incidents.closedAt)));
+      }
+    }
+
     const [rule] = id
       ? await tx.update(rules).set({ ...fields, updatedAt: sql`now()` })
           .where(eq(rules.id, id)).returning(ruleFields)

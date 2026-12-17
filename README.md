@@ -40,6 +40,21 @@ Open **Events** to browse the imported records from newest to oldest. Apply a ti
 
 Open **Rules** to create or edit a saved rule. Choose an event type, select queues or use **All queues**, and add any conditions that events must match.
 
+## Ingest a new event
+
+With the sample events imported, save an enabled rule named **Billing SLA**. Select **Queue snapshot**, the **Billing** queue, and **Longest wait (seconds)** greater than **SLA target (seconds)**. Run the migrations and ingest one event from standard input.
+
+```sh
+npm run db:migrate
+npm run events:ingest -- - <<'JSON'
+{"event_id":"demo-billing-breach-1","type":"queue_snapshot","ts":"2026-05-26T10:31:00Z","queue_id":"billing","tickets_waiting":18,"longest_wait_sec":130,"sla_target_sec":120}
+JSON
+```
+
+You can also pass a JSON file with `npm run events:ingest -- ./event.json`. Use a fresh event ID and a timestamp at least as recent as the queue's latest observation. The ingestion handler saves the event and evaluates enabled rules in scope. After the transaction commits, it calls the delivery service once per new incident. The demo delivery service logs each alert. Open **Inbox** and refresh to see the alert.
+
+Reusing the event ID skips evaluation. Older observations appear in **Events** and leave the incident state unchanged. To recover the Billing incident, ingest a second event with a fresh ID, a later timestamp, and `longest_wait_sec` at or below 120. Editing the rule's matching criteria or disabling it closes its open incidents and preserves its history.
+
 ## Project structure
 
 | Path | Responsibility |

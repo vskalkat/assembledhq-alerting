@@ -1,10 +1,11 @@
-import { and, desc, eq, exists, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { EventLogFiltersType, EventLogPageType } from "@/api/events/event-log-contract";
 import { EVENT_TYPES } from "@/lib/types/events";
 import type { getDb } from "@/server/db";
 import { eventQueues, events, queues } from "@/server/db/schema";
 import { eventConditionPredicate } from "./condition-predicate";
+import { eventQueueScopePredicate } from "./queue-scope-predicate";
 
 const pageSize = 25;
 const cursorSchema = z.strictObject({
@@ -45,12 +46,6 @@ export async function listEventPage(
     .orderBy(eventQueues.queueId)
     .limit(1);
 
-  const matchingQueue = queueIds?.length
-    ? db.select({ queueId: eventQueues.queueId })
-        .from(eventQueues)
-        .where(and(eq(eventQueues.eventId, events.eventId), inArray(eventQueues.queueId, queueIds)))
-    : undefined;
-
   const rows = await db
     .select({
       eventId: events.eventId,
@@ -65,7 +60,7 @@ export async function listEventPage(
       start ? gte(events.occurredAt, start) : undefined,
       end ? lt(events.occurredAt, end) : undefined,
       eventType ? eq(events.type, eventType) : undefined,
-      matchingQueue ? exists(matchingQueue) : undefined,
+      eventQueueScopePredicate(db, queueIds),
       cursor ? sql`(${events.occurredAt}, ${events.eventId}) <
                    (${cursor.occurredAt}::timestamptz, ${cursor.eventId})` : undefined,
       ...conditions.map((condition) => eventConditionPredicate(eventType ?? "", condition)),

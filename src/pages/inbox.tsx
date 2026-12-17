@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { InboxView } from "@/features/inbox/inbox-view";
 
 export default function InboxPage() {
   return (
@@ -6,7 +7,7 @@ export default function InboxPage() {
       <Head>
         <title>Inbox | Intraday</title>
       </Head>
-      <h1 className="sr-only">Inbox</h1>
+      <InboxView />
     </>
   );
 }
