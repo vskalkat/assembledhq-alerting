@@ -36,6 +36,10 @@ Queue associations live in `event_queues`. The importer writes each event and it
 
 For a disposable local database seeded before migration `0001`, recreate the database and run the commands above to rebuild queue links from the JSONL file.
 
+Open **Queue Health** for the latest snapshot per queue. The charts start at **Last 3 hours**. To view the sample history, select **Custom range** and use May 26, 2026, from 09:00 to 10:45 UTC.
+
+Ranges over six hours use hourly rollups, and ranges over two weeks use daily rollups. The staffing line shows average available agents, with the observed minimum and maximum in the tooltip.
+
 Open **Events** to browse the imported records from newest to oldest. Apply a time range, one or more queues, or an event type to narrow the log. With an event type selected, use **Add filter** to compare one of its fields to a value or another compatible field. For example, compare **Longest wait (seconds)** to **SLA target (seconds)** to find snapshots that exceeded their queue's SLA. **Load older events** appends the next batch for the applied filters.
 
 Open **Rules** to create or edit a saved rule. Choose an event type, select queues or use **All queues**, and add any conditions that events must match.

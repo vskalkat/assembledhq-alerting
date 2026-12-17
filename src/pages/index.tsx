@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { QueueHealthView } from "@/features/queue-health/queue-health-view";
 
 export default function QueueHealthPage() {
   return (
@@ -6,7 +7,7 @@ export default function QueueHealthPage() {
       <Head>
         <title>Queue Health | Intraday</title>
       </Head>
-      <h1 className="sr-only">Queue Health</h1>
+      <QueueHealthView />
     </>
   );
 }

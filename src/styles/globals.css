@@ -11,6 +11,14 @@
   --color-on-brand: light-dark(#ffffff, #11291c);
 }
 
+@theme static {
+  --color-chart-wait: light-dark(#177857, #86deba);
+  --color-chart-target: light-dark(#94601b, #e4bb74);
+  --color-chart-agents: light-dark(#774ac3, #c5a2ff);
+  --color-chart-volume: light-dark(#2662b0, #87b8ff);
+  --color-chart-breach: light-dark(#b13a43, #ff9b9e);
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
