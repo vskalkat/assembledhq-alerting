@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { EventLogPageType } from "@/api/events/event-log-contract";
+import type { EventLogFiltersType, EventLogPageType } from "@/api/events/event-log-contract";
 import { EVENT_TYPES } from "@/lib/types/events";
 import type { getDb } from "@/server/db";
 import { eventQueues, events, queues } from "@/server/db/schema";
+import { eventConditionPredicate } from "./condition-predicate";
 
 const pageSize = 25;
 const cursorSchema = z.strictObject({
@@ -26,7 +27,11 @@ export function decodeEventCursor(token: string): EventCursorType | null {
   }
 }
 
-export async function listEventPage(db: EventReaderType, cursor?: EventCursorType): Promise<EventLogPageType> {
+export async function listEventPage(
+  db: EventReaderType,
+  cursor?: EventCursorType,
+  { start, end, eventType, queueIds, conditions = [] }: EventLogFiltersType = {},
+): Promise<EventLogPageType> {
   // Preserve Postgres microseconds through the cursor rather than rounding through a JS Date.
   const occurredAtUtc = sql<string>`to_char(
     ${events.occurredAt} AT TIME ZONE 'UTC',
@@ -40,6 +45,12 @@ export async function listEventPage(db: EventReaderType, cursor?: EventCursorTyp
     .orderBy(eventQueues.queueId)
     .limit(1);
 
+  const matchingQueue = queueIds?.length
+    ? db.select({ queueId: eventQueues.queueId })
+        .from(eventQueues)
+        .where(and(eq(eventQueues.eventId, events.eventId), inArray(eventQueues.queueId, queueIds)))
+    : undefined;
+
   const rows = await db
     .select({
       eventId: events.eventId,
@@ -50,12 +61,15 @@ export async function listEventPage(db: EventReaderType, cursor?: EventCursorTyp
       payload: events.payload,
     })
     .from(events)
-    .where(
-      cursor
-        ? sql`(${events.occurredAt}, ${events.eventId}) <
-            (${cursor.occurredAt}::timestamptz, ${cursor.eventId})`
-        : undefined,
-    )
+    .where(and(
+      start ? gte(events.occurredAt, start) : undefined,
+      end ? lt(events.occurredAt, end) : undefined,
+      eventType ? eq(events.type, eventType) : undefined,
+      matchingQueue ? exists(matchingQueue) : undefined,
+      cursor ? sql`(${events.occurredAt}, ${events.eventId}) <
+                   (${cursor.occurredAt}::timestamptz, ${cursor.eventId})` : undefined,
+      ...conditions.map((condition) => eventConditionPredicate(eventType ?? "", condition)),
+    ))
     .orderBy(desc(events.occurredAt), desc(events.eventId))
     .limit(pageSize + 1);
 

@@ -48,10 +48,13 @@ const eventRegistry = new Map<string, EventDefinitionType>(
   } satisfies Record<KnownEventType, EventDefinitionType>),
 );
 
+export function getEventTypeLabel(type: string) {
+  return eventRegistry.get(type)?.label ?? formatLabel(type);
+}
+
 export function getEventPresentation(type: string, payload: EventPayloadType) {
-  const definition = eventRegistry.get(type);
   return {
-    label: definition?.label ?? formatLabel(type),
-    summary: definition?.summarize(payload) ?? null,
+    label: getEventTypeLabel(type),
+    summary: eventRegistry.get(type)?.summarize(payload) ?? null,
   };
 }

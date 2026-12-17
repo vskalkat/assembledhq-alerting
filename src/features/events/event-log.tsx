@@ -1,4 +1,8 @@
-import { useEventLog } from "@/api/events/queries/use-event-log";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import type { EventLogFiltersType } from "@/api/events/event-log-contract";
+import { eventLogQueryKey, useEventLog } from "@/api/events/queries/use-event-log";
+import { EventLogFilters } from "./event-log-filters";
 import { EventLogRow } from "./event-log-row";
 
 const buttonClass = `
@@ -8,12 +12,22 @@ const buttonClass = `
 `;
 
 export function EventLog() {
-  const query = useEventLog();
+  const [filters, setFilters] = useState<EventLogFiltersType>({});
+  const queryClient = useQueryClient();
+  const query = useEventLog(filters);
   const entries = query.data?.pages.flatMap((page) => page.events) ?? [];
+  const hasFilters = Boolean(filters.start || filters.end || filters.eventType || filters.queueIds?.length);
+
+  function applyFilters(nextFilters: EventLogFiltersType) {
+    // Revisiting an inactive filter starts at its first page.
+    queryClient.removeQueries({ queryKey: eventLogQueryKey(nextFilters), exact: true, type: "inactive" });
+    setFilters(nextFilters);
+  }
 
   return (
-    <section aria-labelledby="events-title" className="mx-auto max-w-[90rem] px-[clamp(1rem,3vw,2rem)] py-6 sm:py-8">
+    <section aria-labelledby="events-title" className="mx-auto max-w-[90rem] space-y-4 px-[clamp(1rem,3vw,2rem)] py-6 sm:py-8">
       <h1 id="events-title" className="mb-5 text-3xl font-semibold tracking-tight">Events</h1>
+      <EventLogFilters onApply={applyFilters} />
       <div className="overflow-hidden rounded-xl border border-divider bg-surface">
         {query.isPending && (
           <p role="status" className="px-4 py-8 text-sm text-muted">Loading events…</p>
@@ -27,7 +41,9 @@ export function EventLog() {
           </div>
         )}
         {query.data && !entries.length && (
-          <p className="px-4 py-8 text-sm text-muted">No events yet.</p>
+          <p className="px-4 py-8 text-sm text-muted">
+            {hasFilters ? "No events match these filters." : "No events yet."}
+          </p>
         )}
         {entries.length > 0 && (
           <>
