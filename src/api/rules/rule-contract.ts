@@ -15,7 +15,9 @@ export const ruleInputSchema = eventMatchSchema.safeExtend({
 });
 
 export const ruleSchema = ruleInputSchema.safeExtend({ id: ruleIdSchema });
-export const rulesSchema = z.array(ruleSchema);
+const ruleListItemSchema = ruleSchema.safeExtend({ incidentCount: z.number().int().nonnegative() });
+export const rulesSchema = z.array(ruleListItemSchema);
 
 export type RuleInputType = z.infer<typeof ruleInputSchema>;
 export type RuleType = z.infer<typeof ruleSchema>;
+export type RuleListItemType = z.infer<typeof ruleListItemSchema>;

@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import type { RuleInputType, RuleType } from "@/api/rules/rule-contract";
+import type { RuleInputType, RuleListItemType, RuleType } from "@/api/rules/rule-contract";
 import { incidents, queues, ruleQueues, rules } from "@/server/db/schema";
 
 type RuleStoreType = Pick<PgDatabase<PgQueryResultHKT>, "select" | "transaction">;
@@ -21,10 +21,17 @@ async function getRuleQueueIds(db: Pick<RuleStoreType, "select">, ruleId: string
   return links.map(({ queueId }) => queueId);
 }
 
-export async function listRules(db: RuleStoreType): Promise<RuleType[]> {
+export async function listRules(db: RuleStoreType): Promise<RuleListItemType[]> {
+  const incidentCounts = db
+    .select({ ruleId: incidents.ruleId, total: count().as("total") })
+    .from(incidents)
+    .groupBy(incidents.ruleId)
+    .as("incident_counts");
+
   return db
     .select({
       ...ruleFields,
+      incidentCount: sql<number>`coalesce(${incidentCounts.total}, 0)`.mapWith(Number),
       queueIds: sql<string[]>`coalesce(
         array_agg(${ruleQueues.queueId} order by ${ruleQueues.queueId})
           filter (where ${ruleQueues.queueId} is not null),
@@ -33,7 +40,8 @@ export async function listRules(db: RuleStoreType): Promise<RuleType[]> {
     })
     .from(rules)
     .leftJoin(ruleQueues, eq(ruleQueues.ruleId, rules.id))
-    .groupBy(rules.id)
+    .leftJoin(incidentCounts, eq(incidentCounts.ruleId, rules.id))
+    .groupBy(rules.id, incidentCounts.total)
     .orderBy(asc(rules.name), asc(rules.id));
 }
 

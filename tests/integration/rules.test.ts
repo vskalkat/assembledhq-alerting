@@ -34,21 +34,21 @@ test("creates and edits a rule and rolls back changes for an unknown queue", asy
     if (!created) throw new Error("Expected the created rule.");
     expect(created.name).toBe("Billing SLA");
     expect(created.queueIds).toEqual([billing.id, vip.id].sort());
-    expect(await listRules(db)).toEqual([created]);
+    expect(await listRules(db)).toEqual([{ ...created, incidentCount: 0 }]);
 
     const updated = await saveRule(db, { ...input, name: "VIP SLA", enabled: false, queueIds: [vip.id] }, created.id);
     expect(updated).toEqual({ ...created, name: "VIP SLA", enabled: false, queueIds: [vip.id] });
-    expect(await listRules(db)).toEqual([updated]);
+    expect(await listRules(db)).toEqual([{ ...updated, incidentCount: 0 }]);
 
     await expect(saveRule(db, {
       ...input,
       queueIds: ["c5cd3420-a45c-4570-9d63-d382952fe4df"],
     }, created.id)).rejects.toThrow(UnknownRuleQueuesError);
-    expect(await listRules(db)).toEqual([updated]);
+    expect(await listRules(db)).toEqual([{ ...updated, incidentCount: 0 }]);
 
     const allQueues = await saveRule(db, { ...input, queueIds: [] }, created.id);
     expect(allQueues).toEqual({ ...created, queueIds: [] });
-    expect(await listRules(db)).toEqual([allQueues]);
+    expect(await listRules(db)).toEqual([{ ...allQueues, incidentCount: 0 }]);
   } finally {
     await client.close();
   }

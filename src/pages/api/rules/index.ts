@@ -1,12 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import type { RuleType } from "@/api/rules/rule-contract";
+import type { RuleListItemType, RuleType } from "@/api/rules/rule-contract";
 import { getDb } from "@/server/db";
 import { listRules } from "@/server/rules/rules";
 import { writeRuleResponse } from "@/server/rules/write-rule-response";
 
 export default async function handler(
   request: NextApiRequest,
-  response: NextApiResponse<RuleType | RuleType[] | { error: string }>,
+  response: NextApiResponse<RuleType | RuleListItemType[] | { error: string }>,
 ) {
   response.setHeader("Cache-Control", "no-store");
   if (request.method === "POST") {

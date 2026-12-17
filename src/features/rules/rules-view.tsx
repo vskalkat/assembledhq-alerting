@@ -77,13 +77,14 @@ export function RulesView() {
           )}
           {Boolean(rules.data?.length) && (
             <div className="overflow-x-auto">
-              <table aria-label="Saved rules" className="w-full min-w-[34rem] text-left text-sm">
+              <table aria-label="Saved rules" className="w-full min-w-[42rem] text-left text-sm">
                 <thead className="bg-app-background text-xs font-semibold text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3">Rule</th>
                     <th scope="col" className="px-4 py-3">Event type</th>
                     <th scope="col" className="px-4 py-3">Queues</th>
                     <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">Incidents triggered</th>
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -110,6 +111,7 @@ export function RulesView() {
                         <td className={`px-4 py-3 ${rule.enabled ? "text-accent" : "text-muted"}`}>
                           {rule.enabled ? "Enabled" : "Disabled"}
                         </td>
+                        <td className="px-4 py-3 text-right tabular-nums">{rule.incidentCount}</td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"

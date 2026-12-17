@@ -12,7 +12,7 @@ import { parseFeedEventJson, type FeedEventType } from "@/server/events/feed-eve
 import { ingestEvent } from "@/server/events/ingest-event";
 import { storeFeedEvents } from "@/server/events/store-feed-events";
 import { listAlerts } from "@/server/inbox/list-alerts";
-import { saveRule } from "@/server/rules/rules";
+import { listRules, saveRule } from "@/server/rules/rules";
 
 function feedEvent(payload: Record<string, unknown>) {
   return parseFeedEventJson(JSON.stringify(payload), "test event");
@@ -45,9 +45,11 @@ test("ingests Billing snapshots, creating one alert per breach and skipping dupl
   try {
     const db = drizzle(client);
     await migrate(db, { migrationsFolder: "drizzle" });
-    const [billing] = await db.insert(queues).values({ externalId: "billing", name: "Billing" })
-      .returning({ id: queues.id });
-    const rule = await saveRule(db, ruleInputSchema.parse({ ...slaRule, queueIds: [billing.id] }));
+    const ruleQueues = await db.insert(queues).values([
+      { externalId: "billing", name: "Billing" },
+      { externalId: "tier_2", name: "Tier 2" },
+    ]).returning({ id: queues.id });
+    const rule = await saveRule(db, ruleInputSchema.parse({ ...slaRule, queueIds: ruleQueues.map(({ id }) => id) }));
     if (!rule) throw new Error("Expected a saved rule.");
 
     const deliver = vi.fn(async ({ incidentId, title }: AlertToDeliverType) => {
@@ -64,7 +66,7 @@ test("ingests Billing snapshots, creating one alert per breach and skipping dupl
     const first = await ingest(breach);
     expect(first).toMatchObject({ evaluated: 1, opened: [{ title: "Billing SLA · Billing" }], recovered: 0 });
     expect(await ingest(snapshot("breach", "09:30:00", 130, "duplicate-only-queue"))).toBeNull();
-    expect((await db.select().from(queues)).map(({ externalId }) => externalId)).toEqual(["billing"]);
+    expect((await db.select().from(queues)).map(({ externalId }) => externalId).sort()).toEqual(["billing", "tier_2"]);
 
     expect(await ingest(snapshot("ongoing", "09:36:00", 180))).toMatchObject({
       evaluated: 1, opened: [], recovered: 0,
@@ -81,6 +83,7 @@ test("ingests Billing snapshots, creating one alert per breach and skipping dupl
     expect(await db.select().from(incidents)).toMatchObject([
       { openedEventId: "breach", latestMatchEventId: "ongoing", closedAt: null },
     ]);
+    expect(await listRules(db)).toEqual([{ ...rule, incidentCount: 1 }]);
     expect(await ingest(snapshot("recovery", "10:15:00", 120))).toMatchObject({
       evaluated: 1, opened: [], recovered: 1,
     });
@@ -94,6 +97,7 @@ test("ingests Billing snapshots, creating one alert per breach and skipping dupl
       { eventId: "breach", closedEventId: "recovery", closedAt: "2026-05-26T10:15:00.000Z" },
     ]);
     expect(await db.select().from(notifications)).toHaveLength(2);
+    expect(await listRules(db)).toEqual([{ ...rule, incidentCount: 2 }]);
 
     await saveRule(db, { ...rule, enabled: false }, rule.id);
     expect(await ingest(snapshot("disabled", "10:17:00", 140))).toMatchObject({
