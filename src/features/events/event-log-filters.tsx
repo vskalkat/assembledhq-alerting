@@ -1,14 +1,9 @@
-import { useRef, useState, type FormEvent } from "react";
-import {
-  eventLogFiltersSchema,
-  type EventConditionType,
-  type EventLogFiltersType,
-} from "@/api/events/event-log-contract";
-import { useQueues } from "@/api/queues/queries/use-queues";
-import { EVENT_OPERATORS, getEventFields } from "@/lib/types/event-conditions";
-import { EVENT_TYPES } from "@/lib/types/events";
-import { EventConditionBuilder, type EventConditionDraftType } from "./event-condition-builder";
-import { getEventTypeLabel } from "./registry";
+import { useState, type FormEvent } from "react";
+import { eventLogFiltersSchema, type EventLogFiltersType } from "@/api/events/event-log-contract";
+import { EventConditionBuilder } from "./event-condition-builder";
+import { EventQueueSelect } from "./event-queue-select";
+import { EventTypeSelect } from "./event-type-select";
+import { useEventMatchDraft } from "./use-event-match-draft";
 
 const timeRanges = [
   { value: "all", label: "All time", minutes: null },
@@ -17,57 +12,19 @@ const timeRanges = [
   { value: "custom", label: "Custom range", minutes: null },
 ] as const;
 
-const eventTypes = Object.values(EVENT_TYPES);
 const fieldClass = `
   block min-h-10 w-full min-w-0 rounded-md border border-divider bg-surface px-2.5 py-2
   text-sm text-app-foreground focus-visible:outline-2 focus-visible:outline-accent
 `;
-const queueClass = `
-  inline-flex min-h-9 items-center gap-1.5 rounded-md border border-divider px-2.5
-  text-sm text-app-foreground hover:bg-app-background
-`;
 
 type PropsType = { onApply: (filters: EventLogFiltersType) => void };
 
-function toCondition(eventType: string, { field, operator, compareTo, input }: EventConditionDraftType): EventConditionType {
-  if (compareTo === "field") return { field, operator, operand: { kind: "field", field: input } };
-
-  const definition = getEventFields(eventType).find(({ key }) => key === field);
-  let value: string | number | boolean = input;
-  if (definition?.kind === "number" && input !== "") value = Number(input);
-  if (definition?.kind === "boolean" && input !== "") value = input === "true";
-  return { field, operator, operand: { kind: "value", value } };
-}
-
 export function EventLogFilters({ onApply }: PropsType) {
-  const queues = useQueues();
-  const nextConditionId = useRef(0);
+  const match = useEventMatchDraft();
   const [timeRange, setTimeRange] = useState("all");
   const [startInput, setStartInput] = useState("");
   const [endInput, setEndInput] = useState("");
-  const [eventType, setEventType] = useState("");
-  const [selectedQueueIds, setSelectedQueueIds] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<EventConditionDraftType[]>([]);
   const [filterError, setFilterError] = useState("");
-
-  function toggleQueue(id: string, checked: boolean) {
-    setSelectedQueueIds((current) => checked ? [...current, id] : current.filter((item) => item !== id));
-  }
-
-  function addCondition() {
-    const id = nextConditionId.current++;
-    setDrafts((current) => [...current, { id, field: "", operator: EVENT_OPERATORS.EQ, compareTo: "value", input: "" }]);
-  }
-
-  function updateCondition(draft: EventConditionDraftType) {
-    setDrafts((current) => current.map((item) => item.id === draft.id ? draft : item));
-    setFilterError("");
-  }
-
-  function removeCondition(id: number) {
-    setDrafts((current) => current.filter((draft) => draft.id !== id));
-    setFilterError("");
-  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,11 +48,12 @@ export function EventLogFilters({ onApply }: PropsType) {
       }
     }
 
+    const { eventType, queueIds, conditions } = match.getMatch();
     const filters = eventLogFiltersSchema.safeParse({
       ...bounds,
       ...(eventType && { eventType }),
-      ...(selectedQueueIds.length > 0 && { queueIds: selectedQueueIds.toSorted() }),
-      ...(drafts.length > 0 && { conditions: drafts.map((draft) => toCondition(eventType, draft)) }),
+      ...(queueIds.length > 0 && { queueIds }),
+      ...(conditions.length > 0 && { conditions }),
     });
     if (!filters.success) {
       setFilterError(filters.error.issues[0]?.message ?? "Check the filter values.");
@@ -125,47 +83,15 @@ export function EventLogFilters({ onApply }: PropsType) {
             {timeRanges.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          Event type
-          <select className={fieldClass} value={eventType} onChange={(event) => {
-            setEventType(event.target.value);
-            setDrafts([]);
+        <EventTypeSelect
+          allowAll
+          value={match.eventType}
+          onChange={(eventType) => {
+            match.changeEventType(eventType);
             setFilterError("");
-          }}>
-            <option value="">All event types</option>
-            {eventTypes.map((type) => <option key={type} value={type}>{getEventTypeLabel(type)}</option>)}
-          </select>
-        </label>
-        <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-sm font-medium">Queues</legend>
-          <div className="flex max-h-28 min-h-10 flex-wrap items-center gap-1.5 overflow-y-auto py-0.5">
-            <button
-              type="button"
-              aria-pressed={!selectedQueueIds.length}
-              className={`${queueClass} font-medium aria-pressed:border-accent aria-pressed:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent`}
-              onClick={() => setSelectedQueueIds([])}
-            >
-              All queues
-            </button>
-            {queues.isPending && <span role="status" className="text-xs text-muted">Loading queues…</span>}
-            {queues.isError && !queues.data && (
-              <button type="button" className="text-xs text-accent underline" onClick={() => void queues.refetch()}>
-                Retry loading queues
-              </button>
-            )}
-            {queues.data?.map(({ id, name }) => (
-              <label key={id} className={`${queueClass} cursor-pointer`}>
-                <input
-                  type="checkbox"
-                  checked={selectedQueueIds.includes(id)}
-                  onChange={(event) => toggleQueue(id, event.target.checked)}
-                  className="accent-accent focus-visible:outline-2 focus-visible:outline-accent"
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+          }}
+        />
+        <EventQueueSelect selectedIds={match.queueIds} onChange={match.setQueueIds} />
         <button
           type="submit"
           className="min-h-10 rounded-md bg-brand px-3 py-2 text-sm font-semibold text-on-brand hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:mt-6.5"
@@ -204,11 +130,18 @@ export function EventLogFilters({ onApply }: PropsType) {
         </div>
       )}
       <EventConditionBuilder
-        eventType={eventType}
-        drafts={drafts}
-        onAdd={addCondition}
-        onChange={updateCondition}
-        onRemove={removeCondition}
+        eventType={match.eventType}
+        drafts={match.drafts}
+        onAdd={match.addCondition}
+        onChange={(draft) => {
+          match.updateCondition(draft);
+          setFilterError("");
+        }}
+        onRemove={(id) => {
+          match.removeCondition(id);
+          setFilterError("");
+        }}
+        submitHint="Click Apply filters to update the log."
       />
       {filterError && <p role="alert" className="mt-3 text-sm">{filterError}</p>}
     </form>

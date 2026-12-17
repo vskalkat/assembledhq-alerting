@@ -15,6 +15,13 @@
       "when": 1797465802565,
       "tag": "0001_normalize-event-queues",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797470249689,
+      "tag": "0002_create-rules",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { RulesView } from "@/features/rules/rules-view";
 
 export default function RulesPage() {
   return (
@@ -6,7 +7,7 @@ export default function RulesPage() {
       <Head>
         <title>Rules | Intraday</title>
       </Head>
-      <h1 className="sr-only">Rules</h1>
+      <RulesView />
     </>
   );
 }

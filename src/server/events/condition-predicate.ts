@@ -1,6 +1,6 @@
 import { eq, gt, gte, lt, lte, ne, sql } from "drizzle-orm";
-import type { EventConditionType } from "@/api/events/event-log-contract";
 import { EVENT_OPERATORS, getEventFields } from "@/lib/types/event-conditions";
+import type { EventConditionType } from "@/lib/types/event-match";
 import { events } from "@/server/db/schema";
 
 const comparisons = {

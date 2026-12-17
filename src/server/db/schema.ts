@@ -1,4 +1,6 @@
-import { index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { EventConditionType } from "@/lib/types/event-match";
+import type { KnownEventType } from "@/lib/types/events";
 
 export const queues = pgTable("queues", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -31,5 +33,27 @@ export const eventQueues = pgTable(
   (table) => [
     primaryKey({ columns: [table.eventId, table.queueId] }),
     index("event_queues_queue_id_event_id_idx").on(table.queueId, table.eventId),
+  ],
+);
+
+export const rules = pgTable("rules", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  eventType: text("event_type").$type<KnownEventType>().notNull(),
+  conditions: jsonb("conditions").$type<EventConditionType[]>().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const ruleQueues = pgTable(
+  "rule_queues",
+  {
+    ruleId: uuid("rule_id").notNull().references(() => rules.id, { onDelete: "cascade" }),
+    queueId: uuid("queue_id").notNull().references(() => queues.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ruleId, table.queueId] }),
+    index("rule_queues_queue_id_rule_id_idx").on(table.queueId, table.ruleId),
   ],
 );

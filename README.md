@@ -19,7 +19,7 @@ Run `npm run check` for lint and type checks, and `npm run build` for a producti
 
 ## Tests
 
-Run `npm test` to run Vitest. The pagination integration test applies the checked-in migrations to an isolated, in-memory PostgreSQL instance.
+Run `npm test` to run Vitest. Integration tests apply the checked-in migrations to isolated, in-memory PostgreSQL instances.
 
 ## Import sample events
 
@@ -37,6 +37,8 @@ Queue associations live in `event_queues`. The importer writes each event and it
 For a disposable local database seeded before migration `0001`, recreate the database and run the commands above to rebuild queue links from the JSONL file.
 
 Open **Events** to browse the imported records from newest to oldest. Apply a time range, one or more queues, or an event type to narrow the log. With an event type selected, use **Add filter** to compare one of its fields to a value or another compatible field. For example, compare **Longest wait (seconds)** to **SLA target (seconds)** to find snapshots that exceeded their queue's SLA. **Load older events** appends the next batch for the applied filters.
+
+Open **Rules** to create or edit a saved rule. Choose an event type, select queues or use **All queues**, and add any conditions that events must match.
 
 ## Project structure
 

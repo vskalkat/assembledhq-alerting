@@ -1,4 +1,3 @@
-import type { EventConditionType } from "@/api/events/event-log-contract";
 import {
   canCompareEventFields,
   EVENT_OPERATORS,
@@ -7,6 +6,7 @@ import {
   MAX_EVENT_CONDITION_TEXT_LENGTH,
   MAX_EVENT_CONDITIONS,
 } from "@/lib/types/event-conditions";
+import type { EventConditionType } from "@/lib/types/event-match";
 
 const operatorLabels = {
   [EVENT_OPERATORS.EQ]: "Is equal to",
@@ -42,6 +42,7 @@ type PropsType = {
   onAdd: () => void;
   onChange: (draft: EventConditionDraftType) => void;
   onRemove: (id: number) => void;
+  submitHint?: string;
 };
 
 type RowPropsType = {
@@ -152,7 +153,7 @@ function ConditionRow({ draft, fields, index, onChange, onRemove }: RowPropsType
   );
 }
 
-export function EventConditionBuilder({ eventType, drafts, onAdd, onChange, onRemove }: PropsType) {
+export function EventConditionBuilder({ eventType, drafts, onAdd, onChange, onRemove, submitHint }: PropsType) {
   const fields = getEventFields(eventType);
 
   return (
@@ -165,7 +166,7 @@ export function EventConditionBuilder({ eventType, drafts, onAdd, onChange, onRe
           + Add filter
         </button>
         {!fields.length && <p className="text-xs text-muted">Select an event type to filter by its fields.</p>}
-        {drafts.length > 0 && <p className="text-xs text-muted">Events must match all conditions. Click Apply filters to update the log.</p>}
+        {drafts.length > 0 && <p className="text-xs text-muted">Events must match all conditions. {submitHint}</p>}
       </div>
     </div>
   );
