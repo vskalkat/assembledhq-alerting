@@ -32,6 +32,10 @@ npm run db:backfill:events -- /path/to/events.jsonl
 
 The import stores each feed timestamp in `events.occurred_at` and keeps the original event in `events.payload`. The first row for each event ID is kept. Reruns preserve existing events and queue names. A malformed row reports its file and line number. Batches already committed remain available, so you can fix the file and rerun the import.
 
+Queue associations live in `event_queues`. The importer writes each event and its links in the same transaction. A queue snapshot must link to exactly one queue, and agent events can link to any queues listed in the feed.
+
+For a disposable local database seeded before migration `0001`, recreate the database and run the commands above to rebuild queue links from the JSONL file.
+
 Open **Events** to browse the imported records from newest to oldest. **Load older events** appends the next batch.
 
 ## Project structure

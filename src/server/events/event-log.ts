@@ -1,8 +1,9 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { EventLogPageType } from "@/api/events/event-log-contract";
+import { EVENT_TYPES } from "@/lib/types/events";
 import type { getDb } from "@/server/db";
-import { events, queues } from "@/server/db/schema";
+import { eventQueues, events, queues } from "@/server/db/schema";
 
 const pageSize = 25;
 const cursorSchema = z.strictObject({
@@ -31,17 +32,24 @@ export async function listEventPage(db: EventReaderType, cursor?: EventCursorTyp
     ${events.occurredAt} AT TIME ZONE 'UTC',
     'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
   )`;
+  const snapshotQueue = db
+    .select({ name: queues.name })
+    .from(eventQueues)
+    .innerJoin(queues, eq(eventQueues.queueId, queues.id))
+    .where(and(eq(eventQueues.eventId, events.eventId), eq(events.type, EVENT_TYPES.QUEUE_SNAPSHOT)))
+    .orderBy(eventQueues.queueId)
+    .limit(1);
+
   const rows = await db
     .select({
       eventId: events.eventId,
       type: events.type,
       occurredAt: occurredAtUtc,
-      queueName: queues.name,
+      queueName: sql<string | null>`(${snapshotQueue})`,
       agentId: events.agentId,
       payload: events.payload,
     })
     .from(events)
-    .leftJoin(queues, eq(events.queueId, queues.id))
     .where(
       cursor
         ? sql`(${events.occurredAt}, ${events.eventId}) <

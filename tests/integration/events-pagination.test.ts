@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { expect, test } from "vitest";
 import { EVENT_TYPES } from "@/lib/types/events";
-import { events } from "@/server/db/schema";
+import { eventQueues, events, queues } from "@/server/db/schema";
 import { decodeEventCursor, listEventPage } from "@/server/events/event-log";
 
 test("cursor pagination returns all events when a page boundary splits a timestamp", async () => {
@@ -16,6 +16,11 @@ test("cursor pagination returns all events when a page boundary splits a timesta
     const sharedIds = Array.from({ length: 26 }, (_, index) =>
       `event-${String(index + 1).padStart(2, "0")}`,
     );
+    const [billing, vip] = await db.insert(queues).values([
+      { externalId: "billing", name: "Billing" },
+      { externalId: "vip", name: "VIP" },
+    ]).returning({ id: queues.id });
+
     await db.insert(events).values([
       ...sharedIds.map((eventId) => ({
         eventId,
@@ -26,7 +31,8 @@ test("cursor pagination returns all events when a page boundary splits a timesta
       {
         eventId: "event-00",
         occurredAt: "2026-05-26T09:30:00.123457Z",
-        type: EVENT_TYPES.QUEUE_SNAPSHOT,
+        type: EVENT_TYPES.AGENT_STATE_CHANGE,
+        agentId: "a_19",
         payload: {},
       },
       {
@@ -36,9 +42,16 @@ test("cursor pagination returns all events when a page boundary splits a timesta
         payload: {},
       },
     ]);
+    await db.insert(eventQueues).values([
+      ...[...sharedIds, "event-99"].map((eventId) => ({ eventId, queueId: billing.id })),
+      { eventId: "event-00", queueId: billing.id },
+      { eventId: "event-00", queueId: vip.id },
+    ]);
 
     const firstPage = await listEventPage(db);
     expect(firstPage.events).toHaveLength(25);
+    expect(firstPage.events[0]).toMatchObject({ eventId: "event-00", agentId: "a_19", queueName: null });
+    expect(firstPage.events[1]).toMatchObject({ eventId: "event-26", queueName: "Billing" });
     const cursor = firstPage.nextCursor ? decodeEventCursor(firstPage.nextCursor) : null;
     expect(cursor).toEqual({ occurredAt: sharedTimestamp, eventId: "event-03" });
 

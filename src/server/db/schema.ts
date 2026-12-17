@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const queues = pgTable("queues", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -13,13 +13,23 @@ export const events = pgTable(
     type: text("type").notNull(),
     occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "string" }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    queueId: uuid("queue_id").references(() => queues.id),
     agentId: text("agent_id"),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
   },
   (table) => [
     index("events_occurred_at_event_id_idx").on(table.occurredAt, table.eventId),
-    index("events_queue_occurred_at_event_id_idx").on(table.queueId, table.occurredAt, table.eventId),
     index("events_type_occurred_at_event_id_idx").on(table.type, table.occurredAt, table.eventId),
+  ],
+);
+
+export const eventQueues = pgTable(
+  "event_queues",
+  {
+    eventId: text("event_id").notNull().references(() => events.eventId, { onDelete: "cascade" }),
+    queueId: uuid("queue_id").notNull().references(() => queues.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.queueId] }),
+    index("event_queues_queue_id_event_id_idx").on(table.queueId, table.eventId),
   ],
 );
